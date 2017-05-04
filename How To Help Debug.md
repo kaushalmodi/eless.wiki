@@ -1,7 +1,4 @@
-# Wiki
-
-
-## How to help debug
+# How to help debug
 
 -   If you find `eless` not working as expected, file an [issue](https://github.com/kaushalmodi/eless/issues).
 -   Include the following debug information:

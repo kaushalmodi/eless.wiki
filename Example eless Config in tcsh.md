@@ -1,7 +1,4 @@
-# Wiki
-
-
-## Example `eless` config in tcsh
+# Example `eless` config in tcsh
 
 ```shell
 setenv PAGER eless # Show man pages using eless
