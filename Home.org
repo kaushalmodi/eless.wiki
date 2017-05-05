@@ -1,0 +1,20 @@
+# Created 2017-05-05 Fri 10:33
+#+TITLE: eless Wiki
+#+AUTHOR: Kaushal Modi
+This project in unique in the sense that *everything* is built from
+=eless.org= file, the =eless= script /plus/ all the HTML, Info
+documentation, =README.org=, =CONTRIBUTING.org=, and even these Wiki
+pages.
+
+So before running =M-x eless-build= mentioned in the
+[[https://github.com/kaushalmodi/eless/blob/master/CONTRIBUTING.org][Contributing Guide]], you need to:
+#+BEGIN_SRC shell
+cd doc/
+git clone https://github.com/kaushalmodi/eless.wiki.git
+#+END_SRC
+
+If changes are only to this Wiki, I believe you can
+push them directly using =git= or manually edit those here.
+
+/I have to yet figure out how to sync those manual Wiki changes with
+=eless.org=./
