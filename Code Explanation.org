@@ -1,4 +1,3 @@
-# Created 2017-05-05 Fri 10:33
 #+TITLE: Code
 #+AUTHOR: Kaushal Modi
 * Current =eless= Version
@@ -8,7 +7,7 @@ master
 
 #+RESULTS:
 #+BEGIN_SRC shell
-57db78a
+e4b412f
 #+END_SRC
 This commit hash was retrieved before (obviously) the commit was made
 where you see this. So if you see a commit hash when checking =eless=
