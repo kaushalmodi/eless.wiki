@@ -1,0 +1,17 @@
+# Created 2017-05-05 Fri 10:09
+#+TITLE: =view-mode= Common Bindings
+#+AUTHOR: Kaushal Modi
+#+RESULTS:
+|--------------+------------------------------------------------------------------------------|
+| Binding      | Description                                                                  |
+|--------------+------------------------------------------------------------------------------|
+| SPC          | Scroll forward 'page size' lines. With prefix scroll forward prefix lines.   |
+| DEL or S-SPC | Scroll backward 'page size' lines. With prefix scroll backward prefix lines. |
+|              | (If your terminal does not support this, use xterm instead or using C-h.)    |
+| RET          | Scroll forward one line. With prefix scroll forward prefix line(s).          |
+| y            | Scroll backward one line. With prefix scroll backward prefix line(s).        |
+| s            | Do forward incremental search.                                               |
+| r            | Do reverse incremental search.                                               |
+| e            | Quit the 'view-mode' and use that emacs session as usual to modify           |
+|              | the opened file if needed.                                                   |
+|--------------+------------------------------------------------------------------------------|

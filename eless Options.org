@@ -1,0 +1,10 @@
+# Created 2017-05-05 Fri 10:09
+#+TITLE: Eless Options
+#+AUTHOR: Kaushal Modi
+#+RESULTS:
+|-------+--------------------------|
+| -h    | Show this help  and quit |
+| --gui | Run emacs in GUI mode    |
+| -V    | Print version and quit   |
+| -D    | Run with debug messages  |
+|-------+--------------------------|

@@ -1,4 +1,7 @@
-```shell
+# Created 2017-05-05 Fri 10:09
+#+TITLE: Example =eless= config in =tcsh=
+#+AUTHOR: Kaushal Modi
+#+BEGIN_SRC shell
 setenv PAGER eless # Show man pages using eless
 
 alias info  '\info \!* | eless'
@@ -7,4 +10,4 @@ alias diff  '\diff \!* | eless'
 alias diffg '\diff \!* | eless --gui'
 
 alias ev eless
-```
+#+END_SRC
