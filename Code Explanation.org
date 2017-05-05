@@ -1,17 +1,5 @@
 #+TITLE: Code
 #+AUTHOR: Kaushal Modi
-* Current =eless= Version
-#+BEGIN_SRC text
-master
-#+END_SRC
-
-#+RESULTS:
-#+BEGIN_SRC shell
-aa060ea
-#+END_SRC
-This commit hash was retrieved before (obviously) the commit was made
-where you see this. So if you see a commit hash when checking =eless=
-version, it would always refer to the one-earlier commit.
 * Unofficial Bash Strict Mode
 The [[http://redsymbol.net/articles/unofficial-bash-strict-mode/][/Unofficial Bash Strict Mode/]] is enabled to make this script more
 robust and reliable.
