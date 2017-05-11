@@ -9,8 +9,10 @@
 | 0            | Delete this window                                         |
 | 1            | Keep only this window                                      |
 | A            | Auto-revert Tail Mode (like tail -f on current buffer)     |
+| D            | Dired                                                      |
 | N            | Next error (next line in *occur*)                          |
 | P            | Previous error (previous line in *occur*)                  |
+| a            | Auto-revert Mode                                           |
 | g or F5      | Revert buffer (probably after keep/delete lines)           |
 | n            | Next line                                                  |
 | o            | Occur                                                      |
