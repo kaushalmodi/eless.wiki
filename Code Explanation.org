@@ -376,7 +376,7 @@ at the time of quitting.
   (interactive "P")
   (let ((num-non-special-buffers 0))
     (dolist (buf (buffer-list))
-      (unless (string-match-p "\\`\\s-*\\*" (buffer-name buf)) ;Do not count buffers with names starting with space or *
+      (unless (string-match-p "\\`[ *]" (buffer-name buf)) ;Do not count buffers with names starting with space or *
         (setq num-non-special-buffers (+ 1 num-non-special-buffers)))
       (with-current-buffer buf
         ;; Mark all view-mode buffers as "not modified" to prevent save prompt on
