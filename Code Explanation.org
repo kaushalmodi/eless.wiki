@@ -302,6 +302,7 @@ function emacs_Q_view_mode {
       (let ((diff-mode-enable))
         (goto-char (point-min))
         (when (and ;First header line of unified/context diff begins with "--- "/"*** "
+               (thing-at-point (quote line)) ;Prevent error in string-match-p if the buffer is empty
                (string-match-p "^\\(---\\|\\*\\*\\*\\) " (thing-at-point (quote line)))
                ;; Second header line of unified/context diff begins with "+++ "/"--- "
                (progn
