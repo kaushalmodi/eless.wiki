@@ -65,7 +65,7 @@ do
     fi
 done
 #+END_SRC
-* Input/Output
+* Input/Output Detection
 We need this script to know:
 - Where it is getting the input from:
   - From the terminal?
@@ -175,7 +175,8 @@ The =emacs_Q_view_mode= function is defined to launch emacs with a
 customized =view-mode=.
 
 /Refer to further sections below to see the elisp code referenced by
-the =<<emacs-config>>= *noweb* placeholder in the below snippet./
+the =<<emacs-config>>= *noweb* placeholder in the
+[[#emacs-configuration][Emacs Configuration]] section./
 
 #+BEGIN_SRC shell
 function emacs_Q_view_mode {
@@ -190,7 +191,138 @@ function emacs_Q_view_mode {
                        )' 2>/dev/null </dev/tty
 }
 #+END_SRC
+* Input/Output Scenarios
+We saw in section [[#input-output-detection][Input/Output Detection]] how we detected if input was
+coming from the /pipe/ or /stdin/ and if output was going to a /pipe/
+or /stdout/. Now we make use of that information to call the
+=emacs_Q_view_mode= function with the right arguments.
+#+BEGIN_SRC shell
+# Below if condition is reached if you try to do this:
+#   eless foo.txt | grep bar .. Not allowed!
+if [[ ${output_to_pipe_flag} -eq 1 ]]
+then
+    <<output-pipe>>
+else
+    # Below if condition is reached when you do this:
+    #   grep 'foo' bar.txt | eless, or
+    #   grep 'foo' bar.txt | eless -
+    # i.e. Input to eless is coming through a pipe (from grep, in above example)
+    if [[ ${input_from_pipe_flag} -eq 1 ]]
+    then
+        <<output-stdout--input-pipe>>
+        # Below else condition is reached when you do this:
+        #   eless foo.txt
+    else
+        <<output-stdout--input-stdin>>
+    fi
+fi
+#+END_SRC
+** Output is going to a pipe
+This scenario is not supported at the moment. There
+[[https://github.com/kaushalmodi/eless/issues/4][is a plan to support it in future]] though.
+
+For now, the =eless= script will exit with an error code if the output
+is being piped to something else.
+#+BEGIN_SRC shell
+echo "This script is not supposed to send output to a pipe"
+exit 1
+#+END_SRC
+** Output is going to /stdout/, Input is coming from a pipe
+#+BEGIN_SRC shell
+tempfile="$(mktemp emacs-stdin-"$USER".XXXXXXX --tmpdir)" # https://github.com/koalaman/shellcheck/wiki/SC2086
+debug "Temp File : $tempfile"
+echo "${piped_data}" > "${tempfile}" # https://github.com/koalaman/shellcheck/wiki/SC2086
+
+# Parse the first line of the piped data to check if it's a man page
+first_line_piped_data=$(head -n 1 "${tempfile}")
+debug "first_line_piped_data = ${first_line_piped_data}"
+
+# The first line of man pages is assumed to be
+#   FOO(1)  optional something something FOO(1)
+# It is not mandatory for the below grep to always pass, so OR it with
+# "true" so that "set -e" does not kill the script at this point.
+man_page=$(echo "${first_line_piped_data}" | grep -Po '^([A-Za-z-]+\([0-9]+\))(?=\s+.*?\1$)' || true)
+
+# The first line of info manuals is assumed to be
+#   /path/to/some.info or /path/to/some.info.gz
+# It is not mandatory for the below grep to always pass, so OR it with
+# "true" so that "set -e" does not kill the script at this point.
+info_man=$(echo "${first_line_piped_data}" | grep -Po '^(.*/)*\K[^/]+(?=\.info(\-[0-9]+)*(\.gz)*$)' || true)
+
+if [[ ! -z ${man_page} ]]
+then
+    <<man-page>>
+elif [[ ! -z ${info_man} ]]
+then
+    <<info-manual>>
+else # No man page or info manual detected
+    <<neither-man-nor-info>>
+fi
+#+END_SRC
+*** Input is piped from =man= command
+#+BEGIN_SRC shell
+# After setting PAGER variable to eless, try something like `man grep'.
+# That will launch the man page in eless.
+debug "Man Page = ${man_page}"
+
+cmd="emacs_Q_view_mode \
+             ${emacs_args[*]} \
+             --eval '(progn
+                       (man (downcase \"${man_page}\"))
+                       ;; Below workaround is only for emacs 24.5.x and older releases
+                       ;; where the man page takes some time to load.
+                       ;; 1-second delay before killing the *scratch* window
+                       ;; seems to be sufficient
+                       (when (version<= emacs-version \"24.5.99\")
+                          (sit-for 1))
+                       (delete-window))'"
+#+END_SRC
+The =sit-for= hack is needed for emacs versions older than 25.x. It
+was reported in [[https://github.com/kaushalmodi/eless/issues/3][this issue]].
+*** Input is piped from =info= command
+#+BEGIN_SRC shell
+# Try something like `info emacs | eless'.
+# That will launch the Info manual in eless.
+debug "Info Manual = ${info_man}"
+
+cmd="emacs_Q_view_mode \
+             ${emacs_args[*]} \
+             --eval '(progn
+                       (info (downcase \"${info_man}\")))'"
+#+END_SRC
+*** Input is piped from something else
+This scenario could be anything, like:
+#+BEGIN_SRC shell
+diff a b | eless
+grep 'foo' bar | eless
+ls --color=always | eless
+#+END_SRC
+
+In that case, just open the =${tempfile}= saved from the =STDIN=
+stream using =emacs_Q_view_mode=.
+#+BEGIN_SRC shell
+debug "No man page or info manual detected"
+
+cmd="emacs_Q_view_mode ${tempfile} \
+             ${emacs_args[*]} \
+             --eval '(progn
+                       (set-visited-file-name nil)
+                       (rename-buffer \"*Stdin*\" :unique))'"
+#+END_SRC
+** Output is going to /stdout/, Input is an argument to the script
+#+BEGIN_SRC shell
+cmd="emacs_Q_view_mode ${emacs_args[*]}"
+#+END_SRC
+* Eval and Cleanup
+Finally we =eval= the constructed =${cmd}= variable.
+#+BEGIN_SRC shell
+debug "Eless Command : $cmd"
+
+eval "$cmd"
+#+END_SRC
 * Emacs Configuration
+Here is a "Do The Right Thing" config for =view-mode= that gets
+loaded in the emacs instance launched in the [[#emacs-Q-view-mode-function][=emacs_Q_view_mode= function]].
 ** General setup
 #+BEGIN_SRC emacs-lisp
 ;; Keep the default-directory to be the same from where
@@ -499,114 +631,4 @@ key-bindings in this file.
 #+BEGIN_SRC emacs-lisp
 (unless (load (locate-user-emacs-file "elesscfg") :noerror)
   (load-theme (quote manoj-dark) :no-confirm))
-#+END_SRC
-* Input/Output Scenarios
-** Output is going to a pipe
-This scenario is not supported at the moment. There
-[[https://github.com/kaushalmodi/eless/issues/4][is a plan to support it in future]] though.
-
-For now, the =eless= script will exit with an error code if the output
-is being piped to something else.
-#+BEGIN_SRC shell
-# Below if condition is reached if you try to do this:
-#   eless foo.txt | grep bar .. Not allowed!
-if [[ ${output_to_pipe_flag} -eq 1 ]]
-then
-    echo "This script is not supposed to send output to a pipe"
-    exit 1
-else
-#+END_SRC
-** Input is coming from a pipe
-#+BEGIN_SRC shell
-    # Below if condition is reached when you do this:
-    #   grep 'foo' bar.txt | eless, or
-    #   grep 'foo' bar.txt | eless -
-    # i.e. Input to eless is coming through a pipe (from grep, in above example)
-    if [[ ${input_from_pipe_flag} -eq 1 ]]
-    then
-        tempfile="$(mktemp emacs-stdin-"$USER".XXXXXXX --tmpdir)" # https://github.com/koalaman/shellcheck/wiki/SC2086
-        debug "Temp File : $tempfile"
-        echo "${piped_data}" > "${tempfile}" # https://github.com/koalaman/shellcheck/wiki/SC2086
-
-        # Parse the first line of the piped data to check if it's a man page
-        first_line_piped_data=$(head -n 1 "${tempfile}")
-        debug "first_line_piped_data = ${first_line_piped_data}"
-
-        # The first line of man pages is assumed to be
-        #   FOO(1)  optional something something FOO(1)
-        # It is not mandatory for the below grep to always pass, so OR it with
-        # "true" so that "set -e" does not kill the script at this point.
-        man_page=$(echo "${first_line_piped_data}" | grep -Po '^([A-Za-z-]+\([0-9]+\))(?=\s+.*?\1$)' || true)
-
-        # The first line of info manuals is assumed to be
-        #   /path/to/some.info or /path/to/some.info.gz
-        # It is not mandatory for the below grep to always pass, so OR it with
-        # "true" so that "set -e" does not kill the script at this point.
-        info_man=$(echo "${first_line_piped_data}" | grep -Po '^(.*/)*\K[^/]+(?=\.info(\-[0-9]+)*(\.gz)*$)' || true)
-#+END_SRC
-*** Input is piped from =man= command
-#+BEGIN_SRC shell
-        if [[ ! -z ${man_page} ]]
-        then
-            # After setting PAGER variable to eless, try something like `man grep'.
-            # That will launch the man page in eless.
-            debug "Man Page = ${man_page}"
-
-            cmd="emacs_Q_view_mode \
-                         ${emacs_args[*]} \
-                         --eval '(progn
-                                   (man (downcase \"${man_page}\"))
-                                   ;; Below workaround is only for emacs 24.5.x and older releases
-                                   ;; where the man page takes some time to load.
-                                   ;; 1-second delay before killing the *scratch* window
-                                   ;; seems to be sufficient
-                                   (when (version<= emacs-version \"24.5.99\")
-                                      (sit-for 1))
-                                   (delete-window))'"
-#+END_SRC
-The =sit-for= hack is needed for emacs versions older than 25.x. It
-was reported in [[https://github.com/kaushalmodi/eless/issues/3][this issue]].
-*** Input is piped from =info= command
-#+BEGIN_SRC shell
-        elif [[ ! -z ${info_man} ]]
-        then
-            # Try something like `info emacs | eless'.
-            # That will launch the Info manual in eless.
-            debug "Info Manual = ${info_man}"
-
-            cmd="emacs_Q_view_mode \
-                         ${emacs_args[*]} \
-                         --eval '(progn
-                                   (info (downcase \"${info_man}\")))'"
-#+END_SRC
-*** Input is piped from something else
-This scenario could be anything, like:
-#+BEGIN_SRC shell
-diff a b | eless
-grep 'foo' bar | eless
-ls --color=always | eless
-#+END_SRC
-
-In that case, just open the =${tempfile}= saved from the =STDIN=
-stream using =emacs_Q_view_mode=.
-#+BEGIN_SRC shell
-        else # No man page or info manual detected
-            debug "No man page or info manual detected"
-
-            cmd="emacs_Q_view_mode ${tempfile} \
-                         ${emacs_args[*]} \
-                         --eval '(progn
-                                   (set-visited-file-name nil)
-                                   (rename-buffer \"*Stdin*\" :unique))'"
-
-        fi
-#+END_SRC
-** Input is an argument to the script
-#+BEGIN_SRC shell
-        # Below else condition is reached when you do this:
-        #   eless foo.txt
-    else
-        cmd="emacs_Q_view_mode ${emacs_args[*]}"
-    fi
-#+END_SRC
 #+END_SRC
