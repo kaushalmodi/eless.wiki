@@ -638,7 +638,7 @@ key-bindings in this file.
 #+BEGIN_SRC emacs-lisp
 (unless (load (locate-user-emacs-file "elesscfg") :noerror)
   (load-theme (quote tango-dark) :no-confirm)
-  ;; The tango-dark theme is good except for the bright yellow hl-line face.d
+  ;; The tango-dark theme is good except for the bright yellow hl-line face
   (custom-theme-set-faces
    (quote user)
    (quote (hl-line ((t (:background "color-238")))))))
