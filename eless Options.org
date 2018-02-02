@@ -1,6 +1,6 @@
 #+TITLE: Eless Options
 #+AUTHOR: Kaushal Modi
-#+RESULTS:
+#+results:
 |--------+--------------------------|
 | Option | Description              |
 |--------+--------------------------|
