@@ -8,7 +8,7 @@ pages.
 So before running =M-x eless-build= mentioned in the
 [[https://github.com/kaushalmodi/eless/blob/master/CONTRIBUTING.org][Contributing Guide]], you need to:
 #+begin_src shell
-cd doc/
+cd docs/
 git clone https://github.com/kaushalmodi/eless.wiki.git
 #+end_src
 
