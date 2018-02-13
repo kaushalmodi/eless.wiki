@@ -6,20 +6,20 @@ robust and reliable.
 
 The script will error out immediately when,
 1. Any command in a pipeline in this code fails.
-   #+begin_src shell
+   #+BEGIN_SRC shell
    set -o pipefail
-   #+end_src
+   #+END_SRC
 2. Any line in this script returns an error
-   #+begin_src shell
+   #+BEGIN_SRC shell
    set -e # Error out and exit the script when any line in this script returns an error
-   #+end_src
+   #+END_SRC
 3. Any undefined variable is referenced.
-   #+begin_src shell
+   #+BEGIN_SRC shell
    set -u # Error out when unbound variables are found
-   #+end_src
+   #+END_SRC
 
 * Initialize variables
-#+begin_src shell
+#+BEGIN_SRC shell
 help=0
 debug=0
 no_window_arg="-nw"
@@ -30,14 +30,14 @@ cmd=''
 
 input_from_pipe_flag=0
 output_to_pipe_flag=0
-#+end_src
+#+END_SRC
 * Debug function
 This function redefines itself the first time it is called.  When
 debugging is enabled, it defines itself as a function which outputs to
 STDERR, then calls itself to do the first output.  When debugging is
 disabled, it defines itself as a function that does nothing, so
 subsequent calls do not output.
-#+begin_src shell
+#+BEGIN_SRC shell
 function debug {
     if [[ $debug -eq 1 ]]
     then
@@ -51,11 +51,11 @@ function debug {
         }
     fi
 }
-#+end_src
+#+END_SRC
 Above is a =bash= /collapsing function/. See [[http://wiki.bash-hackers.org/howto/collapsing_functions][here]] and [[https://github.com/kaushalmodi/eless/issues/13][here]] for more info.
 If user has passed the =-D= option, run the script in debug mode.
 
-#+begin_src shell
+#+BEGIN_SRC shell
 for var in "$@"
 do
     if [[ "${var}" == '-D' ]]
@@ -64,31 +64,31 @@ do
         debug=1
     fi
 done
-#+end_src
+#+END_SRC
 * Input/Output Detection
 We need this script to know:
 - Where it is getting the input from:
   - From the terminal?
-    #+begin_src shell
+    #+BEGIN_SRC shell
         eless foo
-    #+end_src
+    #+END_SRC
   - From a pipe?
-    #+begin_src shell
+    #+BEGIN_SRC shell
         diff a b | eless
-    #+end_src
+    #+END_SRC
 - Where the output is going to:
   - To the terminal?
-    #+begin_src shell
+    #+BEGIN_SRC shell
         eless foo
-    #+end_src
+    #+END_SRC
   - To a pipe?
-    #+begin_src shell
+    #+BEGIN_SRC shell
         eless | grep foo
-    #+end_src
+    #+END_SRC
     In this case, we do not do anything at the moment. See [[https://github.com/kaushalmodi/eless/issues/4][here]].
 
 Below code determines that using =[[ -t 0 ]]= and =[[ -t 1]]=.
-#+begin_src shell
+#+BEGIN_SRC shell
 # https://gist.github.com/davejamesmiller/1966557
 if [[ -t 0 ]] # Script is called normally - Terminal input (keyboard) - interactive
 then
@@ -117,7 +117,7 @@ else # Output is going to a pipe, file?
     debug "    Output to a pipe -->"
     output_to_pipe_flag=1
 fi
-#+end_src
+#+END_SRC
 * Parse options
 We need to parse the arguments such that arguments specific to this
 script like =-D= and =--gui= get consumed here, and the ones not known
@@ -125,7 +125,7 @@ to this script get passed to =emacs=.
 
 =getopt= does not support ignoring undefined options. So the below
 basic approach of looping through all the arguments ="$@"= is used.
-#+begin_src shell
+#+BEGIN_SRC shell
 for var in "$@"
 do
     debug "var : $var"
@@ -157,18 +157,18 @@ do
         emacs_args=("${emacs_args[@]}" "${var}")
     fi
 done
-#+end_src
+#+END_SRC
 * Print Help
 If user asked for this script's help, just print it and exit with
 success code.
-#+begin_src shell
+#+BEGIN_SRC shell
 if [[ ${help} -eq 1 ]]
 then
     eless_print_version
     echo "${h}"
     exit 0
 fi
-#+end_src
+#+END_SRC
 
 * Emacs with =-Q= in =view-mode=
 The =emacs_Q_view_mode= function is defined to launch emacs with a
@@ -178,7 +178,7 @@ customized =view-mode=.
 the =<<emacs-config>>= *noweb* placeholder in the
 [[#emacs-configuration][Emacs Configuration]] section./
 
-#+begin_src shell
+#+BEGIN_SRC shell
 function emacs_Q_view_mode {
 
     # Here $@ is the list of arguments passed specifically to emacs_Q_view_mode,
@@ -190,13 +190,13 @@ function emacs_Q_view_mode {
                           <<emacs-config>>
                        )' 2>/dev/null </dev/tty
 }
-#+end_src
+#+END_SRC
 * Input/Output Scenarios
 We saw in section [[#input-output-detection][Input/Output Detection]] how we detected if input was
 coming from the /pipe/ or /stdin/ and if output was going to a /pipe/
 or /stdout/. Now we make use of that information to call the
 =emacs_Q_view_mode= function with the right arguments.
-#+begin_src shell
+#+BEGIN_SRC shell
 # Below if condition is reached if you try to do this:
 #   eless foo.txt | grep bar .. Not allowed!
 if [[ ${output_to_pipe_flag} -eq 1 ]]
@@ -216,17 +216,17 @@ else
         <<output-stdout--input-stdin>>
     fi
 fi
-#+end_src
+#+END_SRC
 ** Output is going to a pipe
 This scenario is not supported at the moment. There
 [[https://github.com/kaushalmodi/eless/issues/4][is a plan to support it in future]] though.
 
 For now, the =eless= script will exit with an error code if the output
 is being piped to something else.
-#+begin_src shell
+#+BEGIN_SRC shell
 echo "This script is not supposed to send output to a pipe"
 exit 1
-#+end_src
+#+END_SRC
 ** Output is going to /stdout/, Input is coming from a pipe
 =mktemp= requires the =-t= argument to specify the temporary file name
 template on Mac OS (See =eless= issue #[[https://github.com/kaushalmodi/eless/issues/18][18]].)
@@ -234,7 +234,7 @@ template on Mac OS (See =eless= issue #[[https://github.com/kaushalmodi/eless/is
 *Note to Mac OS users*: Using the *GNU =grep=* version of =grep= is a
  requirement for =eless= to work on your systems (for the =-P= (Perl
  regex) support).
-#+begin_src shell
+#+BEGIN_SRC shell
 tempfile="$(mktemp -t emacs-stdin-"$USER".XXXXXXX)" # https://github.com/koalaman/shellcheck/wiki/SC2086
 debug "Temp File : $tempfile"
 echo "${piped_data}" > "${tempfile}" # https://github.com/koalaman/shellcheck/wiki/SC2086
@@ -280,9 +280,9 @@ then
 else # No man page or info manual detected
     <<neither-man-nor-info>>
 fi
-#+end_src
+#+END_SRC
 *** Input is piped from =man= command
-#+begin_src shell
+#+BEGIN_SRC shell
 # After setting PAGER variable to eless, try something like `man grep'.
 # That will launch the man page in eless.
 debug "Man Page = ${man_page}"
@@ -298,11 +298,11 @@ cmd="emacs_Q_view_mode \
                        (when (version<= emacs-version \"24.5.99\")
                           (sit-for 1))
                        (delete-window))'"
-#+end_src
+#+END_SRC
 The =sit-for= hack is needed for emacs versions older than 25.x. It
 was reported in [[https://github.com/kaushalmodi/eless/issues/3][this issue]].
 *** Input is piped from a =modules= help in /IPython/
-#+begin_src shell
+#+BEGIN_SRC shell
 debug "Python Module = ${python_module_help}"
 
 cmd="emacs_Q_view_mode \
@@ -317,11 +317,11 @@ cmd="emacs_Q_view_mode \
                           (sit-for 1))
                        (delete-window)
                        (rename-buffer \"${python_module_help}\"))'"
-#+end_src
+#+END_SRC
 The =sit-for= hack is needed for emacs versions older than 25.x. It
 was reported in [[https://github.com/kaushalmodi/eless/issues/3][this issue]].
 *** Input is piped from =info= command
-#+begin_src shell
+#+BEGIN_SRC shell
 # Try something like `info emacs | eless'.
 # That will launch the Info manual in eless.
 debug "Info Manual = ${info_man}"
@@ -330,18 +330,18 @@ cmd="emacs_Q_view_mode \
              ${emacs_args[*]} \
              --eval '(progn
                        (info (downcase \"${info_man}\")))'"
-#+end_src
+#+END_SRC
 *** Input is piped from something else
 This scenario could be anything, like:
-#+begin_src shell
+#+BEGIN_SRC shell
 diff a b | eless
 grep 'foo' bar | eless
 ls --color=always | eless
-#+end_src
+#+END_SRC
 
 In that case, just open the =${tempfile}= saved from the =STDIN=
 stream using =emacs_Q_view_mode=.
-#+begin_src shell
+#+BEGIN_SRC shell
 debug "No man page or info manual detected"
 
 cmd="emacs_Q_view_mode ${tempfile} \
@@ -349,23 +349,23 @@ cmd="emacs_Q_view_mode ${tempfile} \
              --eval '(progn
                        (set-visited-file-name nil)
                        (rename-buffer \"*Stdin*\" :unique))'"
-#+end_src
+#+END_SRC
 ** Output is going to /stdout/, Input is an argument to the script
-#+begin_src shell
+#+BEGIN_SRC shell
 cmd="emacs_Q_view_mode ${emacs_args[*]}"
-#+end_src
+#+END_SRC
 * Eval and Cleanup
 Finally we =eval= the constructed =${cmd}= variable.
-#+begin_src shell
+#+BEGIN_SRC shell
 debug "Eless Command : $cmd"
 
 eval "$cmd"
-#+end_src
+#+END_SRC
 * Emacs Configuration
 Here is a "Do The Right Thing" config for =view-mode= that gets
 loaded in the emacs instance launched in the [[#emacs-Q-view-mode-function][=emacs_Q_view_mode= function]].
 ** General setup
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 ;; Keep the default-directory to be the same from where
 ;; this script was launched from; useful during C-x C-f
 (setq default-directory "'"$(pwd)"'/")
@@ -390,9 +390,9 @@ loaded in the emacs instance launched in the [[#emacs-Q-view-mode-function][=ema
 (setq org-src-fontify-natively t)       ;Syntax-highlight source blocks in org
 
 (fset (quote yes-or-no-p) (quote y-or-n-p)) ;Use y or n instead of yes or no
-#+end_src
+#+END_SRC
 ** Ido setup
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (setq ido-save-directory-list-file nil) ;Do not save ido history
 (ido-mode 1)
 (setq ido-enable-flex-matching t)       ;Enable fuzzy search
@@ -400,26 +400,26 @@ loaded in the emacs instance launched in the [[#emacs-Q-view-mode-function][=ema
 (setq ido-create-new-buffer (quote always)) ;Create a new buffer if no buffer matches substringv
 (setq ido-use-filename-at-point (quote guess)) ;Find file at point using ido
 (add-to-list (quote ido-ignore-buffers) "*Messages*")
-#+end_src
+#+END_SRC
 ** Isearch setup
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (setq isearch-allow-scroll t) ;Allow scrolling using isearch
 ;; DEL during isearch should edit the search string, not jump back to the previous result.
 (define-key isearch-mode-map [remap isearch-delete-char] (function isearch-del-char))
-#+end_src
+#+END_SRC
 ** Enable line truncation
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 ;; Truncate long lines by default
 (setq truncate-partial-width-windows nil) ;Respect the value of truncate-lines
 (toggle-truncate-lines +1)
-#+end_src
+#+END_SRC
 ** Highlight the current line
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (global-hl-line-mode 1)
-#+end_src
+#+END_SRC
 ** Custom functions
 *** Keep/delete matching lines
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (defun eless/keep-lines ()
   (interactive)
   (let ((inhibit-read-only t)) ;Ignore read-only status of buffer
@@ -433,9 +433,9 @@ loaded in the emacs instance launched in the [[#emacs-Q-view-mode-function][=ema
     (save-excursion
       (goto-char (point-min))
       (call-interactively (function delete-matching-lines)))))
-#+end_src
+#+END_SRC
 *** Frame and font re-sizing
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (defun eless/frame-width-half (double)
   (interactive "P")
   (let ((frame-resize-pixelwise t) ;Do not round frame sizes to character h/w
@@ -453,18 +453,18 @@ loaded in the emacs instance launched in the [[#emacs-Q-view-mode-function][=ema
 (defun eless/frame-height-double ()
   (interactive)
   (eless/frame-height-half :double))
-#+end_src
+#+END_SRC
 *** Revert buffer in =view-mode=
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (defun eless/revert-buffer-retain-view-mode ()
   (interactive)
   (let ((view-mode-state view-mode)) ;save the current state of view-mode
     (revert-buffer)
     (when view-mode-state
       (view-mode 1))))
-#+end_src
+#+END_SRC
 *** Detect if =diff-mode= should be enabled
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (defun eless/enable-diff-mode-maybe ()
   (let* ((max-line 10)                ;Search first MAX-LINE lines of the buffer
          (bound (save-excursion
@@ -502,11 +502,11 @@ loaded in the emacs instance launched in the [[#emacs-Q-view-mode-function][=ema
           (diff-mode)
           (rename-buffer "*Diff*" :unique)
           (view-mode 1))))))            ;Re-enable view-mode
-#+end_src
+#+END_SRC
 **** Enable =whitespace-mode= in =diff-mode=
 Enable =whitespace-mode= to easily detect presence of tabs and
 trailing spaces in diffs.
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (setq whitespace-style
       (quote (face                      ;Enable all visualization via faces
               trailing                  ;Show white space at end of lines
@@ -515,9 +515,9 @@ trailing spaces in diffs.
               space-before-tab space-after-tab ;mix of tabs and spaces
               indentation))) ;Highlight spaces/tabs at BOL depending on indent-tabs-mode
 (add-hook (quote diff-mode-hook) (function whitespace-mode))
-#+end_src
+#+END_SRC
 *** Detect if ANSI codes need to be converted to colors
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (defun eless/enable-ansi-color-maybe ()
   (save-excursion
     (let* ((max-line 100) ;Search first MAX-LINE lines of the buffer
@@ -534,7 +534,7 @@ trailing spaces in diffs.
           (message "Auto-converting ANSI codes to colors")
           (require (quote ansi-color))
           (ansi-color-apply-on-region (point-min) (point-max)))))))
-#+end_src
+#+END_SRC
 *** "Do The Right Thing" Kill
 Before killing emacs, loop through all the buffers and mark all
 the =view-mode= buffers as being unmodified (regardless of if they
@@ -545,7 +545,7 @@ as modified if filtering commands like =eless/delete-matching-lines=,
 By overriding the state of these buffers as being unmodified, we are
 saved from emacs prompting to save those modified =view-mode= buffers
 at the time of quitting.
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (defun eless/kill-emacs-or-buffer (&optional kill-emacs)
   (interactive "P")
   (let ((num-non-special-buffers 0))
@@ -567,9 +567,9 @@ at the time of quitting.
 (defun eless/save-buffers-maybe-and-kill-emacs ()
   (interactive)
   (eless/kill-emacs-or-buffer :kill-emacs))
-#+end_src
+#+END_SRC
 *** =dired-mode= setup
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (defun eless/dired-mode-customization ()
   ;; dired-find-file is bound to "f" and "RET" by default
   ;; So changing the "RET" binding to dired-view-file so that the file opens
@@ -579,38 +579,38 @@ at the time of quitting.
   (define-key dired-mode-map (kbd "Q") (function quit-window))
   (define-key dired-mode-map (kbd "q") (function eless/kill-emacs-or-buffer)))
 (add-hook (quote dired-mode-hook) (function eless/dired-mode-customization))
-#+end_src
+#+END_SRC
 *** =Man-mode= setup
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (defun eless/Man-mode-customization ()
   (define-key Man-mode-map (kbd "Q") (function quit-window))
   (define-key Man-mode-map (kbd "q") (function eless/kill-emacs-or-buffer)))
 (add-hook (quote Man-mode-hook) (function eless/Man-mode-customization))
-#+end_src
+#+END_SRC
 *** =Info-mode= setup
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (defun eless/Info-mode-customization ()
   (define-key Info-mode-map (kbd "Q") (function quit-window))
   (define-key Info-mode-map (kbd "q") (function eless/kill-emacs-or-buffer)))
 (add-hook (quote Info-mode-hook) (function eless/Info-mode-customization))
-#+end_src
+#+END_SRC
 *** =tar-mode= setup
 When =eless= is passed an archive file as an argument, the =tar-mode=
 is enabled automatically that will do the job of showing the archive
 contents, extracting and viewing them.
-#+begin_src shell
+#+BEGIN_SRC shell
 eless foo.tar.xz
 eless bar.tar.gz
-#+end_src
-#+begin_src emacs-lisp
+#+END_SRC
+#+BEGIN_SRC emacs-lisp
 (defun eless/tar-mode-customization ()
   (define-key tar-mode-map (kbd "RET") (function tar-view))
   (define-key tar-mode-map (kbd "Q") (function quit-window))
   (define-key tar-mode-map (kbd "q") (function eless/kill-emacs-or-buffer)))
 (add-hook (quote tar-mode-hook) (function eless/tar-mode-customization))
-#+end_src
+#+END_SRC
 ** Auto-setting of major modes
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (cond
  ((derived-mode-p (quote dired-mode)) (eless/dired-mode-customization))
  ((derived-mode-p (quote Man-mode)) (eless/Man-mode-customization))
@@ -622,9 +622,9 @@ eless bar.tar.gz
   ;; Auto-convert ANSI codes to colors. For example, when doing "ls --color=always | eless"
   (eless/enable-ansi-color-maybe)
   (view-mode 1)))
-#+end_src
+#+END_SRC
 ** Key bindings
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (with-eval-after-load (quote view)
   (define-key view-mode-map (kbd "!") (function eless/delete-matching-lines))
   (define-key view-mode-map (kbd "&") (function eless/keep-lines))
@@ -660,7 +660,7 @@ eless bar.tar.gz
   (global-set-key (kbd "C-<left>") (function eless/frame-width-half))
   (global-set-key (kbd "C-<down>") (function eless/frame-height-double))
   (global-set-key (kbd "C-<up>") (function eless/frame-height-half)))
-#+end_src
+#+END_SRC
 ** User config override
 If an =elesscfg= file is present in the =user-emacs-directory=
 (default value is =~/.emacs.d/=), load that. As the user can be using
@@ -669,11 +669,11 @@ that file to set their favorite theme (or not set one), the
 
 User can further choose to re-define any of the above functions or
 key-bindings in this file.
-#+begin_src emacs-lisp
+#+BEGIN_SRC emacs-lisp
 (unless (load (locate-user-emacs-file "elesscfg") :noerror)
   (load-theme (quote tango-dark) :no-confirm)
   ;; The tango-dark theme is good except for the bright yellow hl-line face
   (custom-theme-set-faces
    (quote user)
    (quote (hl-line ((t (:background "color-238")))))))
-#+end_src
+#+END_SRC

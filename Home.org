@@ -5,12 +5,12 @@ This project in unique in the sense that *everything* is built from
 documentation, =README.org=, =CONTRIBUTING.org=, and even these Wiki
 pages.
 
-So before running =M-x eless-build= mentioned in the
-[[https://github.com/kaushalmodi/eless/blob/master/CONTRIBUTING.org][Contributing Guide]], you need to:
-#+begin_src shell
+So before running =make doc= as mentioned in the [[https://github.com/kaushalmodi/eless/blob/master/CONTRIBUTING.org][Contributing Guide]],
+you need to:
+#+BEGIN_SRC shell
 cd docs/
 git clone https://github.com/kaushalmodi/eless.wiki.git
-#+end_src
+#+END_SRC
 
 If changes are only to this Wiki, I believe you can
 push them directly using =git= or manually edit those here.
