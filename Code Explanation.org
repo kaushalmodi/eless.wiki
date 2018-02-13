@@ -228,8 +228,14 @@ echo "This script is not supposed to send output to a pipe"
 exit 1
 #+end_src
 ** Output is going to /stdout/, Input is coming from a pipe
+=mktemp= requires the =-t= argument to specify the temporary file name
+template on Mac OS (See =eless= issue #[[https://github.com/kaushalmodi/eless/issues/18][18]].)
+
+*Note to Mac OS users*: Using the *GNU =grep=* version of =grep= is a
+ requirement for =eless= to work on your systems (for the =-P= (Perl
+ regex) support).
 #+begin_src shell
-tempfile="$(mktemp emacs-stdin-"$USER".XXXXXXX --tmpdir)" # https://github.com/koalaman/shellcheck/wiki/SC2086
+tempfile="$(mktemp -t emacs-stdin-"$USER".XXXXXXX)" # https://github.com/koalaman/shellcheck/wiki/SC2086
 debug "Temp File : $tempfile"
 echo "${piped_data}" > "${tempfile}" # https://github.com/koalaman/shellcheck/wiki/SC2086
 
