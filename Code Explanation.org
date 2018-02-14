@@ -31,6 +31,20 @@ cmd=''
 input_from_pipe_flag=0
 output_to_pipe_flag=0
 #+END_SRC
+* Cleanup using =trap=
+The below =cleanup= function is auto-executed via Bash =trap= when the
+script exits /for any reason/. Read [[http://redsymbol.net/articles/bash-exit-traps/][this post on /redsymbol.net/]] for
+more information.
+#+BEGIN_SRC shell
+# http://redsymbol.net/articles/bash-exit-traps/
+function cleanup {
+    if [[ ! -z "${tempfile}" ]] && [[ ${debug} -eq 0 ]]
+    then
+        rm -f "${tempfile}"
+    fi
+}
+trap cleanup EXIT
+#+END_SRC
 * Debug function
 This function redefines itself the first time it is called.  When
 debugging is enabled, it defines itself as a function which outputs to
@@ -185,10 +199,10 @@ function emacs_Q_view_mode {
     # not to eless.
     debug "Args passed to emacs_Q_view_mode : $*"
 
-    exec emacs -Q "$@" \
-               --eval '(progn
-                          <<emacs-config>>
-                       )' 2>/dev/null </dev/tty
+    emacs -Q "$@" \
+          --eval '(progn
+                    <<emacs-config>>
+                  )' 2>/dev/null </dev/tty
 }
 #+END_SRC
 * Input/Output Scenarios
@@ -354,7 +368,7 @@ cmd="emacs_Q_view_mode ${tempfile} \
 #+BEGIN_SRC shell
 cmd="emacs_Q_view_mode ${emacs_args[*]}"
 #+END_SRC
-* Eval and Cleanup
+* Eval
 Finally we =eval= the constructed =${cmd}= variable.
 #+BEGIN_SRC shell
 debug "Eless Command : $cmd"
